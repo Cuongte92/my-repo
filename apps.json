@@ -25,10 +25,10 @@
     {
       "name": "Apollo Reborn",
       "bundleIdentifier": "com.christianselig.Apollo",
-      "version": "1.15.11_4.1.0",
-      "versionDate": "2026-11-14",
-      "size": 97880702,
-      "downloadURL": "https://github.com/Apollo-Reborn/Apollo-Reborn/releases/download/v1.15.11_4.1.0/Apollo-Reborn-4.1.0.ipa",
+      "version": "1.15.11_4.2.0",
+      "versionDate": "2026-12-04",
+      "size": 98345899,
+      "downloadURL": "https://github.com/Apollo-Reborn/Apollo-Reborn/releases/download/v1.15.11_4.2.0/Apollo-Reborn-4.2.0.ipa",
       "iconURL": "https://raw.githubusercontent.com/Apollo-Reborn/Apollo-Reborn/main/img/settings.jpg",
       "localizedDescription": "Ứng dụng Reddit Apollo tùy biến khôi phục tính năng hoạt động với API cá nhân."
     },
