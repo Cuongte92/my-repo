@@ -15,10 +15,10 @@
     {
       "name": "BuildBox",
       "bundleIdentifier": "com.mikevillarroel.buildbox",
-      "version": "2.1.9",
-      "versionDate": "2026-11-28",
-      "size": 27614211,
-      "downloadURL": "https://github.com/mikevillarroel/buildbox-ios/releases/download/v2.1.9/BuildBox-2.1.9.ipa",
+      "version": "2.2.0",
+      "versionDate": "2026-12-18",
+      "size": 28376493,
+      "downloadURL": "https://github.com/mikevillarroel/buildbox-ios/releases/download/v2.2.0/BuildBox-2.2.0.ipa",
       "iconURL": "https://raw.githubusercontent.com/mikevillarroel/buildbox-ios/main/icon.png",
       "localizedDescription": "Biên dịch mã nguồn Swift thành IPA, ký và cài đặt ứng dụng ngay trên iPhone không cần máy tính."
     },
