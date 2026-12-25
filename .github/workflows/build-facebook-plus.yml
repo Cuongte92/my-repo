@@ -1,0 +1,89 @@
+name: Build Facebook Plus IPA
+
+on:
+  schedule:
+    - cron: '0 */12 * * *' # Tự kiểm tra mỗi 12 tiếng
+  workflow_dispatch:
+    inputs:
+      base_ipa_url:
+        description: 'Link tải file Facebook.ipa gốc (bỏ trống nếu dùng biến BASE_IPA_URL)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Cài đặt công cụ (cyan / pyzule-rw)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg python3-pip
+          pip3 install --break-system-packages https://github.com/asdfzxcvbn/pyzule-rw/archive/main.zip
+
+      - name: Lấy thông tin bản Facebook-Plus mới nhất
+        id: check_release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RELEASE_JSON=$(curl -sL -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/shajon-dev/Facebook-Plus/releases/latest")
+          
+          TAG=$(echo "$RELEASE_JSON" | jq -r '.tag_name')
+          DEB_URL=$(echo "$RELEASE_JSON" | jq -r '.assets[] | select(.name | endswith("rootless.deb")) | .browser_download_url' | head -n 1)
+          
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+          echo "deb_url=$DEB_URL" >> $GITHUB_OUTPUT
+          echo "Tìm thấy Facebook-Plus: $TAG"
+          echo "DEB URL: $DEB_URL"
+
+          # Kiểm tra xem repo của mình đã có release tag này chưa
+          EXISTING=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/${{ github.repository }}/releases/tags/facebook-plus-$TAG")
+          
+          if [ "$EXISTING" == "200" ]; then
+            echo "exists=true" >> $GITHUB_OUTPUT
+            echo "Bản facebook-plus-$TAG đã được build trước đó, bỏ qua."
+          else
+            echo "exists=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Tải Facebook.ipa gốc và Facebook-Plus .deb
+        if: steps.check_release.outputs.exists == 'false'
+        env:
+          BASE_IPA_URL: ${{ github.event.inputs.base_ipa_url || secrets.FACEBOOK_BASE_IPA_URL }}
+          DEB_URL: ${{ steps.check_release.outputs.deb_url }}
+        run: |
+          if [ -z "$BASE_IPA_URL" ]; then
+            echo "Lỗi: Chưa có FACEBOOK_BASE_IPA_URL trong Secrets hoặc nhập lúc chạy tay!"
+            exit 1
+          fi
+          curl -L -o base.ipa "$BASE_IPA_URL"
+          curl -L -o fbplus.deb "$DEB_URL"
+          ls -lh base.ipa fbplus.deb
+
+      - name: Inject tweak vào IPA bằng cyan
+        if: steps.check_release.outputs.exists == 'false'
+        env:
+          TAG: ${{ steps.check_release.outputs.tag }}
+        run: |
+          cyan -i base.ipa -o "Facebook-Plus-${TAG}.ipa" -f fbplus.deb --overwrite
+          ls -lh "Facebook-Plus-${TAG}.ipa"
+
+      - name: Tạo Release và đăng file IPA mới
+        if: steps.check_release.outputs.exists == 'false'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: "facebook-plus-${{ steps.check_release.outputs.tag }}"
+          name: "Facebook Plus ${{ steps.check_release.outputs.tag }}"
+          body: "Tự động inject từ shajon-dev/Facebook-Plus ${{ steps.check_release.outputs.tag }}"
+          files: "Facebook-Plus-${{ steps.check_release.outputs.tag }}.ipa"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
