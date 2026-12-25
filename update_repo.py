@@ -26,40 +26,56 @@ TARGET_APPS = [
 
 JSON_FILE = "apps.json"
 
-def fetch_latest_ipa_release(repo, prefer_pattern=None):
-    url = f"https://api.github.com/repos/{repo}/releases?per_page=20"
+def fetch_latest_ipa_release(repo, prefer_pattern=None, max_pages=3):
     headers = {'User-Agent': 'ESign-Update-Bot'}
     token = os.getenv("GITHUB_TOKEN")
     if token:
         headers['Authorization'] = f'Bearer {token}'
 
-    req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req) as response:
-        releases = json.loads(response.read().decode())
+    scanned_count = 0
 
-    for release in releases:
-        ipa_assets = [
-            a for a in release.get("assets", [])
-            if a.get("name", "").lower().endswith((".ipa", ".tipa"))
-        ]
-        if not ipa_assets:
-            continue
+    for page in range(1, max_pages + 1):
+        url = f"https://api.github.com/repos/{repo}/releases?per_page=50&page={page}"
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req) as response:
+            releases = json.loads(response.read().decode())
 
-        # Nếu có quy tắc ưu tiên tên file (ví dụ bản Apollo chuẩn đầy đủ extension)
-        if prefer_pattern:
-            for a in ipa_assets:
-                if re.match(prefer_pattern, a.get("name", "").lower()):
-                    return release, a
+        if not releases:
+            break
 
-        return release, ipa_assets[0]
+        for release in releases:
+            scanned_count += 1
+            if release.get("draft"):
+                continue
 
-    return None, None
+            ipa_assets = [
+                a for a in release.get("assets", [])
+                if a.get("name", "").lower().endswith((".ipa", ".tipa"))
+            ]
+            if not ipa_assets:
+                continue
 
-def clean_version(tag_name):
-    match = re.search(r'discord-(\d+\.\d+(?:\.\d+)?)', tag_name)
-    if match:
-        return match.group(1)
-    return tag_name.lstrip("v")
+            # Nếu có quy tắc ưu tiên tên file (ví dụ bản Apollo chuẩn đầy đủ extension)
+            if prefer_pattern:
+                for a in ipa_assets:
+                    if re.match(prefer_pattern, a.get("name", "").lower()):
+                        return release, a, scanned_count
+
+            return release, ipa_assets[0], scanned_count
+
+    return None, None, scanned_count
+
+def clean_version(tag_name, asset_name=""):
+    # Ưu tiên bắt format discord-357.0... từ tag hoặc tên file
+    for text in (tag_name, asset_name):
+        match = re.search(r'discord[-_v]*(\d+\.\d+(?:\.\d+)?)', text, re.IGNORECASE)
+        if match:
+            return match.group(1)
+    cleaned = tag_name.lstrip("vV")
+    if cleaned:
+        return cleaned
+    match_asset = re.search(r'(\d+\.\d+(?:\.\d+)?)', asset_name)
+    return match_asset.group(1) if match_asset else "1.0.0"
 
 def main():
     if not os.path.exists(JSON_FILE):
@@ -78,22 +94,25 @@ def main():
 
         print(f"\n--- Đang kiểm tra repo: {repo_name} ---")
         try:
-            release, ipa_asset = fetch_latest_ipa_release(repo_name, prefer_pattern)
+            release, ipa_asset, scanned = fetch_latest_ipa_release(repo_name, prefer_pattern)
         except Exception as e:
             print(f"Bỏ qua {repo_name} do lỗi lấy release: {e}")
             continue
 
         if not release or not ipa_asset:
-            print(f"Cảnh báo: Không tìm thấy file .ipa/.tipa trong {repo_name}.")
+            print(f"Cảnh báo: Không tìm thấy file .ipa/.tipa trong {scanned} release gần nhất của {repo_name}.")
             continue
 
         raw_tag = release.get("tag_name", "")
-        version = clean_version(raw_tag)
-        pub_date = release.get("published_at", "").split("T")[0]
+        asset_name = ipa_asset.get("name", "")
+        version = clean_version(raw_tag, asset_name)
+        pub_date = (release.get("published_at") or "").split("T")[0]
         ipa_url = ipa_asset.get("browser_download_url")
         size = ipa_asset.get("size", 0)
+        pre_tag = " [Pre-release]" if release.get("prerelease") else ""
 
-        print(f"Chọn file: {ipa_asset.get('name')} | Version: {version}")
+        print(f"Tag: {raw_tag}{pre_tag} (đã quét {scanned} release)")
+        print(f"Chọn file: {asset_name} | Version: {version}")
 
         for app in repo_data.get("apps", []):
             if app.get("bundleIdentifier") == bundle_id:
@@ -101,7 +120,8 @@ def main():
                     print(f"App {bundle_id} đã ở bản mới nhất ({version}).")
                 else:
                     app["version"] = version
-                    app["versionDate"] = pub_date
+                    if pub_date:
+                        app["versionDate"] = pub_date
                     app["downloadURL"] = ipa_url
                     if size > 0:
                         app["size"] = size
