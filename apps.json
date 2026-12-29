@@ -13,6 +13,19 @@
       "localizedDescription": "Môi trường Linux ARM64 (Debian 13 / Alpine / Arch) chính thức, hỗ trợ kích hoạt JIT qua StikDebug trên iOS."
     },
     {
+      "name": "Reynard",
+      "bundleIdentifier": "com.minhton.reynard",
+      "developerName": "minh-ton",
+      "version": "1.0.0",
+      "versionDate": "2026-12-30",
+      "versionDescription": "Trình duyệt Reynard hỗ trợ tiện ích mở rộng (uBlock Origin, SponsorBlock).",
+      "downloadURL": "https://github.com/minh-ton/reynard-browser/releases/latest",
+      "localizedDescription": "Trình duyệt Reynard cho iOS hỗ trợ extension.",
+      "iconURL": "",
+      "tintColor": "#FF6A00",
+      "size": 0
+    },
+    {
       "name": "BuildBox",
       "bundleIdentifier": "com.mikevillarroel.buildbox",
       "version": "2.2.0",
