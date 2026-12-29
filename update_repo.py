@@ -11,6 +11,11 @@ TARGET_APPS = [
         "prefer_exact": r"^apollo-reborn-[\d.]+\.ipa$"
     },
     {
+        "target_repo": "Cuongte92/TeleGrab-Pro",
+        "bundle_id": "com.telegrab.pro",
+        "prefer_exact": r"^telegrab-pro-unsigned\.ipa$"
+    },
+    {
         "target_repo": "mikevillarroel/buildbox-ios",
         "bundle_id": "com.mikevillarroel.buildbox"
     },
