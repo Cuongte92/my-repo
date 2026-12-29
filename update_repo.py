@@ -30,6 +30,11 @@ TARGET_APPS = [
         "target_repo": "minh-ton/reynard-browser",
         "bundle_id": "com.minhton.reynard",
         "prefer_exact": r"^reynard\.ipa$"
+    },
+    {
+        "target_repo": "Cuongte92/buildbox-geminiupdate",
+        "bundle_id": "geminiupdate.buildbox.com",
+        "prefer_exact": r"^geminichat-unsigned\.ipa$"
     }
 ]
 
