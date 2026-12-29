@@ -1,0 +1,68 @@
+name: Build X NeoFreeBird IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      decrypted_ipa_url:
+        description: "Direct URL of the decrypted X IPA"
+        required: true
+        type: string
+      deb_url:
+        description: "(Optional) Direct URL of NeoFreeBird .deb (để trống sẽ tự lấy bản mới nhất)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  inject:
+    name: Inject NeoFreeBird (Ubuntu)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install cyan
+        run: pip install https://github.com/asdfzxcvbn/pyzule-rw/archive/main.zip
+
+      - name: Download decrypted X IPA
+        env:
+          IPA_URL: ${{ inputs.decrypted_ipa_url }}
+        run: |
+          curl -L --fail -o X.ipa "$IPA_URL"
+
+      - name: Download NeoFreeBird .deb
+        env:
+          DEB_URL: ${{ inputs.deb_url }}
+        run: |
+          if [ -n "$DEB_URL" ]; then
+            curl -L --fail -o tweak.deb "$DEB_URL"
+          else
+            LATEST_DEB=$(curl -s https://api.github.com/repos/NeoFreeBird/app/releases/latest | \
+              jq -r '.assets[] | select(.name | endswith(".deb") and (contains("rootless") | not)) | .browser_download_url' | head -n 1)
+            echo "Downloading: $LATEST_DEB"
+            if [ -z "$LATEST_DEB" ]; then
+              echo "Không tìm thấy file .deb tự động trong Release mới nhất của NeoFreeBird/app. Hãy dán link .deb vào ô deb_url."
+              exit 1
+            fi
+            curl -L --fail -o tweak.deb "$LATEST_DEB"
+          fi
+
+      - name: Inject tweak with cyan
+        run: |
+          cyan -i X.ipa -o X-NeoFreeBird.ipa -f tweak.deb -u
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: x-neo-latest
+          name: X NeoFreeBird (Latest)
+          files: X-NeoFreeBird.ipa
+          draft: false
