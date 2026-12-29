@@ -21,6 +21,10 @@ TARGET_APPS = [
     {
         "target_repo": "mxhm11cr/LinuxRunner",
         "bundle_id": "dev.linuxrunner.app.U4VR236UMH"
+    },
+    {
+        "target_repo": "FrizzleM/SideInstaller",
+        "bundle_id": "com.frizzlem.sideinstaller"
     }
 ]
 
