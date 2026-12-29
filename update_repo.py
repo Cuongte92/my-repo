@@ -29,7 +29,7 @@ TARGET_APPS = [
     {
         "target_repo": "minh-ton/reynard-browser",
         "bundle_id": "com.minhton.reynard",
-        "prefer_exact": r"^reynard(?!.*jailbr).*\.ipa$"
+        "prefer_exact": r"^reynard\.ipa$"
     }
 ]
 
