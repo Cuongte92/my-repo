@@ -1,12 +1,14 @@
 name: Build X TwiGalaxy IPA
 
 on:
+  schedule:
+    - cron: '15 2 * * 1,3,5' # 9h15 sáng VN vào Thứ 2, Thứ 4, Thứ 6
   workflow_dispatch:
     inputs:
       decrypted_ipa_url:
-        description: "Direct URL of the decrypted X IPA"
+        description: "(Optional) Direct URL of the decrypted X IPA (để trống sẽ tự lấy trong tag base-x)"
         required: false
-        default: "https://github.com/Cuongte92/my-repo/releases/download/base-x/com.atebits.Tweetie2-12.55-Decrypted.ipa"
+        default: ""
         type: string
       tweak_url:
         description: "(Optional) Direct URL of TwiGalaxy .deb (để trống sẽ tự lấy bản mới nhất từ deno.io)"
@@ -23,47 +25,96 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Check latest TWIGalaxy .deb
+        id: check_release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TWEAK_URL: ${{ inputs.tweak_url }}
+        run: |
+          if [ -n "$TWEAK_URL" ]; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "tag=manual" >> "$GITHUB_OUTPUT"
+            echo "tweak_url=$TWEAK_URL" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          TARGET_URL=$(curl -sL -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/6gr8/deno.io/contents/files" | \
+            jq -r '.[].download_url | select(test("TWIGalaxy.*\\.deb$"; "i"))' | sort -V | tail -n 1)
+
+          echo "tweak_url=$TARGET_URL" >> "$GITHUB_OUTPUT"
+          echo "Found TWIGalaxy URL: $TARGET_URL"
+
+          if [ -z "$TARGET_URL" ] || [ "$TARGET_URL" == "null" ]; then
+            echo "Không tìm thấy file TWIGalaxy .deb trong 6gr8/deno.io/files"
+            exit 1
+          fi
+
+          FILENAME=$(basename "$TARGET_URL" .deb)
+          TAG=$(echo "$FILENAME" | tr '[:upper:]' '[:lower:]')
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+          EXISTING=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/${{ github.repository }}/releases/tags/x-twigalaxy-$TAG")
+
+          if [ "$EXISTING" == "200" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Bản x-twigalaxy-$TAG đã được build trước đó, bỏ qua."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Setup Python
+        if: steps.check_release.outputs.exists == 'false'
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
       - name: Install cyan
+        if: steps.check_release.outputs.exists == 'false'
         run: pip install https://github.com/asdfzxcvbn/pyzule-rw/archive/main.zip
 
-      - name: Download decrypted X IPA
+      - name: Download decrypted X IPA (tự quét tag base-x)
+        if: steps.check_release.outputs.exists == 'false'
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IPA_URL: ${{ inputs.decrypted_ipa_url }}
         run: |
-          curl -L --fail -o X.ipa "$IPA_URL"
-
-      - name: Download latest TWIGalaxy .deb
-        env:
-          TWEAK_URL: ${{ inputs.tweak_url }}
-        run: |
-          if [ -n "$TWEAK_URL" ]; then
-            TARGET_URL="$TWEAK_URL"
-          else
-            TARGET_URL=$(curl -s https://api.github.com/repos/6gr8/deno.io/contents/files | \
-              jq -r '.[].download_url | select(test("TWIGalaxy.*\\.deb$"; "i"))' | sort -V | tail -n 1)
+          if [ -z "$IPA_URL" ]; then
+            IPA_URL=$(curl -sL -H "Authorization: Bearer $GH_TOKEN" \
+              "https://api.github.com/repos/${{ github.repository }}/releases/tags/base-x" | \
+              jq -r '.assets[] | select(.name | endswith(".ipa")) | .browser_download_url' | head -n 1)
           fi
-          echo "Downloading: $TARGET_URL"
-          if [ -z "$TARGET_URL" ]; then
-            echo "Không tìm thấy file TWIGalaxy .deb trong 6gr8/deno.io/files"
+
+          echo "Downloading IPA: $IPA_URL"
+          if [ -z "$IPA_URL" ] || [ "$IPA_URL" == "null" ]; then
+            echo "Lỗi: Không tìm thấy file .ipa nào trong release tag base-x!"
             exit 1
           fi
+
+          curl -L --fail -o X.ipa "$IPA_URL"
+
+      - name: Download TWIGalaxy .deb
+        if: steps.check_release.outputs.exists == 'false'
+        env:
+          TARGET_URL: ${{ steps.check_release.outputs.tweak_url }}
+        run: |
           curl -L --fail -o tweak.deb "$TARGET_URL"
 
       - name: Inject tweak with cyan
+        if: steps.check_release.outputs.exists == 'false'
         run: |
           cyan -i X.ipa -o X-TwiGalaxy.ipa -f tweak.deb -u
 
       - name: Publish Release
+        if: steps.check_release.outputs.exists == 'false'
         uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tag_name: x-twigalaxy-latest
-          name: X TwiGalaxy (Latest)
+          tag_name: "x-twigalaxy-${{ steps.check_release.outputs.tag }}"
+          name: "X TwiGalaxy ${{ steps.check_release.outputs.tag }}"
+          body: "Tự động inject từ 6gr8/deno.io (${{ steps.check_release.outputs.tag }})"
           files: X-TwiGalaxy.ipa
           draft: false
