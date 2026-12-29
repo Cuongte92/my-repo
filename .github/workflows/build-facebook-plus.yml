@@ -2,12 +2,13 @@ name: Build Facebook Plus IPA
 
 on:
   schedule:
-    - cron: '0 */12 * * *' # Tự kiểm tra mỗi 12 tiếng
+    - cron: '45 2 * * 1,3,5' # 9h45 sáng VN vào Thứ 2, Thứ 4, Thứ 6 (lệch với 3 cái kia 15 phút)
   workflow_dispatch:
     inputs:
       base_ipa_url:
-        description: 'Link tải file Facebook.ipa gốc (bỏ trống nếu dùng biến BASE_IPA_URL)'
+        description: '(Optional) Link tải file Facebook.ipa gốc (để trống sẽ tự lấy trong tag base-facebook)'
         required: false
+        default: ''
         type: string
 
 permissions:
@@ -55,18 +56,27 @@ jobs:
             echo "exists=false" >> $GITHUB_OUTPUT
           fi
 
-      - name: Tải Facebook.ipa gốc và Facebook-Plus .deb
+      - name: Tải Facebook.ipa gốc (tự quét tag base-facebook) và Facebook-Plus .deb
         if: steps.check_release.outputs.exists == 'false'
         env:
-          BASE_IPA_URL: ${{ github.event.inputs.base_ipa_url || secrets.FACEBOOK_BASE_IPA_URL }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE_IPA_URL: ${{ github.event.inputs.base_ipa_url }}
           DEB_URL: ${{ steps.check_release.outputs.deb_url }}
         run: |
           if [ -z "$BASE_IPA_URL" ]; then
-            echo "Lỗi: Chưa có FACEBOOK_BASE_IPA_URL trong Secrets hoặc nhập lúc chạy tay!"
+            BASE_IPA_URL=$(curl -sL -H "Authorization: Bearer $GH_TOKEN" \
+              "https://api.github.com/repos/${{ github.repository }}/releases/tags/base-facebook" | \
+              jq -r '.assets[] | select(.name | endswith(".ipa")) | .browser_download_url' | head -n 1)
+          fi
+          
+          echo "Base IPA URL: $BASE_IPA_URL"
+          if [ -z "$BASE_IPA_URL" ] || [ "$BASE_IPA_URL" == "null" ]; then
+            echo "Lỗi: Không tìm thấy file .ipa nào trong release tag base-facebook!"
             exit 1
           fi
-          curl -L -o base.ipa "$BASE_IPA_URL"
-          curl -L -o fbplus.deb "$DEB_URL"
+
+          curl -L --fail -o base.ipa "$BASE_IPA_URL"
+          curl -L --fail -o fbplus.deb "$DEB_URL"
           ls -lh base.ipa fbplus.deb
 
       - name: Inject tweak vào IPA bằng cyan
