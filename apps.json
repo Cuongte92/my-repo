@@ -16,13 +16,13 @@
       "name": "Gemini Chat",
       "bundleIdentifier": "geminiupdate.buildbox.com",
       "developerName": "Cuongte92",
-      "version": "1.0.0",
-      "versionDate": "2026-12-30",
+      "version": "1.0.63",
+      "versionDate": "2026-12-29",
       "versionDescription": "Tự động build & cập nhật từ GitHub Actions.",
-      "downloadURL": "",
+      "downloadURL": "https://github.com/Cuongte92/buildbox-geminiupdate/releases/download/v1.0.63/GeminiChat-unsigned.ipa",
       "localizedDescription": "Ứng dụng Gemini Chat tích hợp llama.cpp.",
       "iconURL": "https://raw.githubusercontent.com/Cuongte92/buildbox-geminiupdate/main/src/assets/IMG_8849%20Medium.png",
-      "size": 0
+      "size": 8308625
     },
     {
       "name": "Reynard",
