@@ -13,6 +13,18 @@
       "localizedDescription": "Môi trường Linux ARM64 (Debian 13 / Alpine / Arch) chính thức, hỗ trợ kích hoạt JIT qua StikDebug trên iOS."
     },
     {
+      "name": "Gemini Chat",
+      "bundleIdentifier": "geminiupdate.buildbox.com",
+      "developerName": "Cuongte92",
+      "version": "1.0.0",
+      "versionDate": "2026-12-30",
+      "versionDescription": "Tự động build & cập nhật từ GitHub Actions.",
+      "downloadURL": "",
+      "localizedDescription": "Ứng dụng Gemini Chat tích hợp llama.cpp.",
+      "iconURL": "",
+      "size": 0
+    },
+    {
       "name": "Reynard",
       "bundleIdentifier": "com.minhton.reynard",
       "developerName": "minh-ton",
