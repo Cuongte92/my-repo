@@ -16,14 +16,14 @@
       "name": "Reynard",
       "bundleIdentifier": "com.minhton.reynard",
       "developerName": "minh-ton",
-      "version": "1.0.0",
-      "versionDate": "2026-12-30",
+      "version": "0.26.1",
+      "versionDate": "2026-12-23",
       "versionDescription": "Trình duyệt Reynard hỗ trợ tiện ích mở rộng (uBlock Origin, SponsorBlock).",
-      "downloadURL": "https://github.com/minh-ton/reynard-browser/releases/latest",
+      "downloadURL": "https://github.com/minh-ton/reynard-browser/releases/download/0.26.1/Reynard-Jailbroken.ipa",
       "localizedDescription": "Trình duyệt Reynard cho iOS hỗ trợ extension.",
       "iconURL": "",
       "tintColor": "#FF6A00",
-      "size": 0
+      "size": 111471940
     },
     {
       "name": "BuildBox",
