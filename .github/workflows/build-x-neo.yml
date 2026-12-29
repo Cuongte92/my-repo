@@ -5,12 +5,13 @@ on:
     inputs:
       decrypted_ipa_url:
         description: "Direct URL of the decrypted X IPA"
-        required: true
+        required: false
+        dedefault: "https://github.com/Cuongte92/my-repo/releases/download/base-x/com.atebits.Tweetie2-12.55-Decrypted.ipa"
         type: string
       deb_url:
         description: "(Optional) Direct URL of NeoFreeBird .deb (để trống sẽ tự lấy bản mới nhất)"
         required: false
-        default: "https://github.com/Cuongte92/my-repo/releases/download/base-x/com.atebits.Tweetie2-12.55-Decrypted.ipa"
+        default: ""
         type: string
 
 permissions:
