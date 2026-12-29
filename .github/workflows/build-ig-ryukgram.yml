@@ -6,7 +6,7 @@ on:
       decrypted_ipa_url:
         description: "Direct URL of the decrypted Instagram IPA"
         required: false
-        default: "DÁN_LINK_FILE_IPA_INSTAGRAM_Ở_TAG_BASE-IG_VÀO_ĐÂY"
+        default: "https://github.com/Cuongte92/my-repo/releases/download/ig-base/com.burbn.instagram-460.0.0-Decrypted.ipa"
         type: string
       tweak_url:
         description: "(Optional) Direct URL of RyukGram (.deb or .dylib) - để trống sẽ tự lấy bản mới nhất"
