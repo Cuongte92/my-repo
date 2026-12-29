@@ -10,7 +10,7 @@ on:
       deb_url:
         description: "(Optional) Direct URL of NeoFreeBird .deb (để trống sẽ tự lấy bản mới nhất)"
         required: false
-        default: ""
+        default: "https://github.com/Cuongte92/my-repo/releases/download/base-x/com.atebits.Tweetie2-12.55-Decrypted.ipa"
         type: string
 
 permissions:
