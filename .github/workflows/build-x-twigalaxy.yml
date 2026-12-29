@@ -9,7 +9,7 @@ on:
         default: "https://github.com/Cuongte92/my-repo/releases/download/base-x/com.atebits.Tweetie2-12.55-Decrypted.ipa"
         type: string
       tweak_url:
-        description: "(Optional) Direct URL of TwiGalaxy (.deb or .dylib) - để trống sẽ tự lấy bản mới nhất"
+        description: "(Optional) Direct URL of TwiGalaxy .deb (để trống sẽ tự lấy bản mới nhất từ deno.io)"
         required: false
         default: ""
         type: string
@@ -37,19 +37,33 @@ jobs:
         run: |
           curl -L --fail -o X.ipa "$IPA_URL"
 
-      - name: Download TwiGalaxy tweak
+      - name: Download latest TWIGalaxy .deb
         env:
           TWEAK_URL: ${{ inputs.tweak_url }}
         run: |
           if [ -n "$TWEAK_URL" ]; then
             TARGET_URL="$TWEAK_URL"
           else
-            TARGET_URL=$(curl -s https://api.github.com/repos/6gr8/TWIGalaxy/releases/latest | \
-              jq -r '.assets[] | select(.name | test("\\.(deb|dylib)$"; "i")) | .browser_download_url' | head -n 1)
+            TARGET_URL=$(curl -s https://api.github.com/repos/6gr8/deno.io/contents/files | \
+              jq -r '.[].download_url | select(test("TWIGalaxy.*\\.deb$"; "i"))' | sort -V | tail -n 1)
           fi
           echo "Downloading: $TARGET_URL"
           if [ -z "$TARGET_URL" ]; then
-            echo "Không tìm thấy file .deb/.dylib trong Release của 6gr8/TWIGalaxy. Hãy dán link trực tiếp vào ô tweak_url."
+            echo "Không tìm thấy file TWIGalaxy .deb trong 6gr8/deno.io/files"
             exit 1
           fi
-          EXT="${TARGET
+          curl -L --fail -o tweak.deb "$TARGET_URL"
+
+      - name: Inject tweak with cyan
+        run: |
+          cyan -i X.ipa -o X-TwiGalaxy.ipa -f tweak.deb -u
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: x-twigalaxy-latest
+          name: X TwiGalaxy (Latest)
+          files: X-TwiGalaxy.ipa
+          draft: false
