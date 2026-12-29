@@ -19,11 +19,11 @@
       "version": "0.26.1",
       "versionDate": "2026-12-23",
       "versionDescription": "Trình duyệt Reynard hỗ trợ tiện ích mở rộng (uBlock Origin, SponsorBlock).",
-      "downloadURL": "https://github.com/minh-ton/reynard-browser/releases/download/0.26.1/Reynard-Jailbroken.ipa",
+      "downloadURL": "https://github.com/minh-ton/reynard-browser/releases/download/0.26.1/Reynard.ipa",
       "localizedDescription": "Trình duyệt Reynard cho iOS hỗ trợ extension.",
       "iconURL": "",
       "tintColor": "#FF6A00",
-      "size": 111471940
+      "size": 111415080
     },
     {
       "name": "BuildBox",
