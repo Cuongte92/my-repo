@@ -25,6 +25,10 @@ TARGET_APPS = [
     {
         "target_repo": "FrizzleM/SideInstaller",
         "bundle_id": "com.frizzlem.sideinstaller"
+    },
+    {
+        "target_repo": "minh-ton/reynard-browser",
+        "bundle_id": "com.minhton.reynard"
     }
 ]
 
