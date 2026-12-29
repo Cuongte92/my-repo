@@ -1,0 +1,60 @@
+name: Build X TwiGalaxy IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      decrypted_ipa_url:
+        description: "Direct URL of the decrypted X IPA"
+        required: false
+        default: "https://github.com/Cuongte92/my-repo/releases/download/base-x/com.atebits.Tweetie2-12.55-Decrypted.ipa"
+        type: string
+      tweak_url:
+        description: "Direct URL of TwiGalaxy (.deb or .dylib)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  inject:
+    name: Inject TwiGalaxy (Ubuntu)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install cyan
+        run: pip install https://github.com/asdfzxcvbn/pyzule-rw/archive/main.zip
+
+      - name: Download decrypted X IPA
+        env:
+          IPA_URL: ${{ inputs.decrypted_ipa_url }}
+        run: |
+          curl -L --fail -o X.ipa "$IPA_URL"
+
+      - name: Download TwiGalaxy tweak
+        env:
+          TWEAK_URL: ${{ inputs.tweak_url }}
+        run: |
+          EXT="${TWEAK_URL##*.}"
+          EXT="${EXT%%\?*}"
+          curl -L --fail -o "tweak.${EXT}" "$TWEAK_URL"
+          echo "TWEAK_FILE=tweak.${EXT}" >> "$GITHUB_ENV"
+
+      - name: Inject tweak with cyan
+        run: |
+          cyan -i X.ipa -o X-TwiGalaxy.ipa -f "$TWEAK_FILE" -u
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: x-twigalaxy-latest
+          name: X TwiGalaxy (Latest)
+          files: X-TwiGalaxy.ipa
+          draft: false
