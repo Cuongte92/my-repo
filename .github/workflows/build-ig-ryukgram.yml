@@ -1,12 +1,14 @@
 name: Build Instagram RyukGram IPA
 
 on:
+  schedule:
+    - cron: '30 2 * * 1,3,5' # 9h30 sáng VN vào Thứ 2, Thứ 4, Thứ 6
   workflow_dispatch:
     inputs:
       decrypted_ipa_url:
-        description: "Direct URL of the decrypted Instagram IPA"
+        description: "(Optional) Direct URL of the decrypted Instagram IPA (để trống sẽ tự lấy trong tag ig-base)"
         required: false
-        default: "https://github.com/Cuongte92/my-repo/releases/download/ig-base/com.burbn.instagram-460.0.0-Decrypted.ipa"
+        default: ""
         type: string
       tweak_url:
         description: "(Optional) Direct URL of RyukGram (.deb or .dylib) - để trống sẽ tự lấy bản mới nhất"
@@ -23,50 +25,100 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Check latest RyukGram release
+        id: check_release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TWEAK_URL: ${{ inputs.tweak_url }}
+        run: |
+          if [ -n "$TWEAK_URL" ]; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "tag=manual" >> "$GITHUB_OUTPUT"
+            echo "tweak_url=$TWEAK_URL" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          RELEASE_JSON=$(curl -sL -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/faroukbmiled/RyukGram/releases/latest")
+          
+          TAG=$(echo "$RELEASE_JSON" | jq -r '.tag_name')
+          TARGET_URL=$(echo "$RELEASE_JSON" | \
+            jq -r '.assets[] | select(.name | test("\\.(deb|dylib)$"; "i") and (test("rootless|roothide"; "i") | not)) | .browser_download_url' | head -n 1)
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "tweak_url=$TARGET_URL" >> "$GITHUB_OUTPUT"
+          echo "Tìm thấy RyukGram: $TAG"
+          echo "Tweak URL: $TARGET_URL"
+
+          if [ -z "$TARGET_URL" ] || [ "$TARGET_URL" == "null" ]; then
+            echo "Không tìm thấy file .deb/.dylib trong Release mới nhất của faroukbmiled/RyukGram. Hãy dán link trực tiếp vào ô tweak_url."
+            exit 1
+          fi
+
+          EXISTING=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/${{ github.repository }}/releases/tags/ig-ryukgram-$TAG")
+
+          if [ "$EXISTING" == "200" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Bản ig-ryukgram-$TAG đã được build trước đó, bỏ qua."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Setup Python
+        if: steps.check_release.outputs.exists == 'false'
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
       - name: Install cyan
+        if: steps.check_release.outputs.exists == 'false'
         run: pip install https://github.com/asdfzxcvbn/pyzule-rw/archive/main.zip
 
-      - name: Download decrypted Instagram IPA
+      - name: Download decrypted Instagram IPA (tự quét tag ig-base)
+        if: steps.check_release.outputs.exists == 'false'
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IPA_URL: ${{ inputs.decrypted_ipa_url }}
         run: |
-          curl -L --fail -o Instagram.ipa "$IPA_URL"
-
-      - name: Download latest RyukGram tweak
-        env:
-          TWEAK_URL: ${{ inputs.tweak_url }}
-        run: |
-          if [ -n "$TWEAK_URL" ]; then
-            TARGET_URL="$TWEAK_URL"
-          else
-            TARGET_URL=$(curl -s https://api.github.com/repos/faroukbmiled/RyukGram/releases/latest | \
-              jq -r '.assets[] | select(.name | test("\\.(deb|dylib)$"; "i") and (test("rootless|roothide"; "i") | not)) | .browser_download_url' | head -n 1)
+          if [ -z "$IPA_URL" ]; then
+            IPA_URL=$(curl -sL -H "Authorization: Bearer $GH_TOKEN" \
+              "https://api.github.com/repos/${{ github.repository }}/releases/tags/ig-base" | \
+              jq -r '.assets[] | select(.name | endswith(".ipa")) | .browser_download_url' | head -n 1)
           fi
-          echo "Downloading: $TARGET_URL"
-          if [ -z "$TARGET_URL" ]; then
-            echo "Không tìm thấy file .deb/.dylib trong Release mới nhất của faroukbmiled/RyukGram. Hãy dán link trực tiếp vào ô tweak_url."
+
+          echo "Downloading IPA: $IPA_URL"
+          if [ -z "$IPA_URL" ] || [ "$IPA_URL" == "null" ]; then
+            echo "Lỗi: Không tìm thấy file .ipa nào trong release tag ig-base!"
             exit 1
           fi
+
+          curl -L --fail -o Instagram.ipa "$IPA_URL"
+
+      - name: Download RyukGram tweak
+        if: steps.check_release.outputs.exists == 'false'
+        env:
+          TARGET_URL: ${{ steps.check_release.outputs.tweak_url }}
+        run: |
           EXT="${TARGET_URL##*.}"
           EXT="${EXT%%\?*}"
           curl -L --fail -o "tweak.${EXT}" "$TARGET_URL"
           echo "TWEAK_FILE=tweak.${EXT}" >> "$GITHUB_ENV"
 
       - name: Inject tweak with cyan
+        if: steps.check_release.outputs.exists == 'false'
         run: |
           cyan -i Instagram.ipa -o Instagram-RyukGram.ipa -f "$TWEAK_FILE" -u
 
       - name: Publish Release
+        if: steps.check_release.outputs.exists == 'false'
         uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tag_name: ig-ryukgram-latest
-          name: Instagram RyukGram (Latest)
+          tag_name: "ig-ryukgram-${{ steps.check_release.outputs.tag }}"
+          name: "Instagram RyukGram ${{ steps.check_release.outputs.tag }}"
+          body: "Tự động inject từ faroukbmiled/RyukGram ${{ steps.check_release.outputs.tag }}"
           files: Instagram-RyukGram.ipa
           draft: false
