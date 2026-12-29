@@ -21,7 +21,7 @@
       "versionDescription": "Tự động build & cập nhật từ GitHub Actions.",
       "downloadURL": "",
       "localizedDescription": "Ứng dụng Gemini Chat tích hợp llama.cpp.",
-      "iconURL": "",
+      "iconURL": "https://raw.githubusercontent.com/Cuongte92/buildbox-geminiupdate/main/src/assets/IMG_8849%20Medium.png",
       "size": 0
     },
     {
