@@ -16,13 +16,13 @@
       "name": "TeleGrab Pro",
       "bundleIdentifier": "com.telegrab.pro",
       "developerName": "Cuongte92",
-      "version": "1.0.39",
-      "versionDate": "2026-12-29",
+      "version": "1.0.47",
+      "versionDate": "2026-12-31",
       "versionDescription": "Tự động build & cập nhật từ GitHub Actions.",
-      "downloadURL": "https://github.com/Cuongte92/TeleGrab-Pro/releases/download/v1.0.39/TeleGrab-Pro-unsigned.ipa",
+      "downloadURL": "https://github.com/Cuongte92/TeleGrab-Pro/releases/download/v1.0.47/TeleGrab-Pro-unsigned.ipa",
       "localizedDescription": "Ứng dụng tải Telegram (TDLibKit) & HTTP đa luồng.",
       "iconURL": "https://raw.githubusercontent.com/Cuongte92/TeleGrab-Pro/main/Assets.xcassets/AppIcon.appiconset/icon.png",
-      "size": 31820576
+      "size": 31863382
     },
     {
       "name": "Gemini Chat",
