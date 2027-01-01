@@ -83,14 +83,14 @@
       "name": "SideInstaller",
       "bundleIdentifier": "com.frizzlem.sideinstaller",
       "developerName": "FrizzleM",
-      "version": "2.7.4",
-      "versionDate": "2026-12-29",
+      "version": "2.7.5",
+      "versionDate": "2027-01-01",
       "versionDescription": "Cài đặt, ký và kích hoạt JIT trực tiếp trên iPhone không cần PC.",
-      "downloadURL": "https://github.com/FrizzleM/SideInstaller/releases/download/v2.7.4/SideInstaller.ipa",
+      "downloadURL": "https://github.com/FrizzleM/SideInstaller/releases/download/v2.7.5/SideInstaller.ipa",
       "localizedDescription": "Công cụ sideload, ký chứng chỉ Development 7 ngày và kích hoạt JIT trực tiếp trên iOS.",
       "iconURL": "https://raw.githubusercontent.com/FrizzleM/SideInstaller/main/icon.png",
       "tintColor": "#2669ED",
-      "size": 14075619
+      "size": 14078940
     }
   ]
 }
